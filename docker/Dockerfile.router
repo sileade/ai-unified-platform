@@ -1,11 +1,14 @@
 # ============================================================
 # AI Neural Router — Multi-stage Dockerfile
 # ============================================================
+# Build context MUST be the monorepo root:
+#   docker build -f docker/Dockerfile.router -t ai-router .
+# ============================================================
 
 # ── Stage 1: Build Go Router Core ──────────────────────────
 FROM golang:1.22-alpine AS go-builder
 WORKDIR /build
-COPY ../../packages/core-router/go-router-core/ .
+COPY packages/core-router/go-router-core/ .
 RUN go build -ldflags="-s -w" -o go-router-core .
 
 # ── Stage 2: Build Node.js Application ────────────────────
@@ -15,15 +18,16 @@ WORKDIR /app
 RUN npm install -g pnpm@10.4.1
 
 # Copy workspace config
-COPY package.json pnpm-lock.yaml* ./
-COPY ../../packages/db-schema/package.json ./packages/db-schema/
-COPY ../../packages/db-schema/drizzle/ ./packages/db-schema/drizzle/
+COPY apps/router-ui/package.json ./
+COPY packages/db-schema/package.json ./packages/db-schema/
+COPY packages/db-schema/drizzle/ ./packages/db-schema/drizzle/
+COPY pnpm-workspace.yaml ./
 
 # Install dependencies
 RUN pnpm install --frozen-lockfile || pnpm install
 
 # Copy source code
-COPY . .
+COPY apps/router-ui/ .
 
 # Build
 RUN pnpm build
