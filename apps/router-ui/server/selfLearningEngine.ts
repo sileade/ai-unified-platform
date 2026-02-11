@@ -78,25 +78,25 @@ function classifyPrompt(prompt: string): { category: string; subcategory: string
     else if (/\b(sql|query|database|select|insert)\b/.test(lower)) subcategory = "database";
     else if (/\b(html|css|tailwind|frontend|ui)\b/.test(lower)) subcategory = "frontend";
     else subcategory = "general_code";
-  } else if (/\b(translate|перевод|translation|переведи)\b/.test(lower)) {
+  } else if (/(translate|перевод|translation|переведи)/.test(lower)) {
     category = "translation";
     subcategory = "text";
-  } else if (/\b(summarize|summary|summarise|краткое|резюме|итог)\b/.test(lower)) {
+  } else if (/(summarize|summary|summarise|кратко|краткое|резюме|итог)/.test(lower)) {
     category = "summarization";
     subcategory = "text";
-  } else if (/\b(analyze|analysis|анализ|разбор|evaluate)\b/.test(lower)) {
+  } else if (/(analyze|analysis|анализ|разбор|evaluate)/.test(lower)) {
     category = "analysis";
     subcategory = "text";
-  } else if (/\b(write|essay|article|blog|story|статья|напиши)\b/.test(lower)) {
+  } else if (/(write|essay|article|blog|story|статья|напиши)/.test(lower)) {
     category = "content_creation";
     subcategory = "writing";
-  } else if (/\b(explain|what is|how does|почему|как|зачем|что такое)\b/.test(lower)) {
+  } else if (/(explain|what is|how does|почему|как работает|зачем|что такое)/.test(lower)) {
     category = "explanation";
     subcategory = "educational";
-  } else if (/\b(fix|debug|error|bug|issue|ошибка|исправ)\b/.test(lower)) {
+  } else if (/(fix|debug|error|bug|issue|ошибка|исправ)/.test(lower)) {
     category = "debugging";
     subcategory = "troubleshooting";
-  } else if (/\b(math|calculate|equation|формула|вычисл)\b/.test(lower)) {
+  } else if (/(math|calculate|equation|формула|вычисл)/.test(lower)) {
     category = "math";
     subcategory = "calculation";
   }

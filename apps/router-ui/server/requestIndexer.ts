@@ -146,17 +146,17 @@ function classifyCategory(text: string): { category: string; subcategory: string
 
   if (/\b(code|function|class|import|export|const|let|var|def |return)\b/.test(lower))
     return { category: "code", subcategory: "programming" };
-  if (/\b(translate|перевод|translation|переведи)\b/.test(lower))
+  if (/(translate|перевод|translation|переведи)/.test(lower))
     return { category: "translation", subcategory: "language" };
-  if (/\b(summarize|summary|краткое|резюме)\b/.test(lower))
+  if (/(summarize|summary|кратко|краткое|резюме)/.test(lower))
     return { category: "summarization", subcategory: "text" };
-  if (/\b(analyze|analysis|анализ|разбор)\b/.test(lower))
+  if (/(analyze|analysis|анализ|разбор)/.test(lower))
     return { category: "analysis", subcategory: "research" };
-  if (/\b(write|essay|article|blog|статья|напиши)\b/.test(lower))
+  if (/(write|essay|article|blog|статья|напиши)/.test(lower))
     return { category: "writing", subcategory: "content" };
-  if (/\b(explain|what is|how does|почему|как|что такое)\b/.test(lower))
+  if (/(explain|what is|how does|почему|как работает|что такое)/.test(lower))
     return { category: "explanation", subcategory: "education" };
-  if (/\b(fix|debug|error|bug|ошибка|исправ)\b/.test(lower))
+  if (/(fix|debug|error|bug|ошибка|исправ)/.test(lower))
     return { category: "debugging", subcategory: "troubleshooting" };
 
   return { category: "general", subcategory: "conversation" };
