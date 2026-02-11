@@ -1,0 +1,21 @@
+apiVersion: v2
+name: ai-router
+description: AI Neural Router — Self-Learning LLM Orchestration Platform
+type: application
+version: 3.0.0
+appVersion: "3.0.0"
+keywords:
+  - ai
+  - llm
+  - router
+  - orchestration
+  - machine-learning
+  - openai
+  - anthropic
+  - ollama
+home: https://github.com/sileade/ai-router
+sources:
+  - https://github.com/sileade/ai-router
+maintainers:
+  - name: sileade
+    url: https://github.com/sileade

@@ -1,0 +1,33 @@
+{
+  "name": "ai-unified-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "AI Unified Platform — Self-Learning LLM Orchestration, Telegram Bot, Local AI Assistant, and Deployment Kit in a single monorepo.",
+  "scripts": {
+    "dev:router": "pnpm --filter @ai-platform/router-ui dev",
+    "dev:bot": "pnpm --filter @ai-platform/telegram-bot dev",
+    "dev": "pnpm run dev:router",
+    "build": "pnpm -r build",
+    "build:router": "pnpm --filter @ai-platform/router-ui build",
+    "build:bot": "pnpm --filter @ai-platform/telegram-bot build",
+    "test": "pnpm -r test",
+    "test:router": "pnpm --filter @ai-platform/router-ui test",
+    "test:bot": "pnpm --filter @ai-platform/telegram-bot test",
+    "check": "pnpm -r check",
+    "format": "prettier --write .",
+    "db:push": "pnpm --filter @ai-platform/db-schema db:push",
+    "db:generate": "pnpm --filter @ai-platform/db-schema db:generate",
+    "install:full": "bash scripts/install.sh",
+    "docker:light": "COMPOSE_PROFILES=light docker compose -f docker/docker-compose.yml up -d",
+    "docker:balanced": "COMPOSE_PROFILES=balanced docker compose -f docker/docker-compose.yml up -d",
+    "docker:full": "COMPOSE_PROFILES=full docker compose -f docker/docker-compose.yml up -d",
+    "docker:down": "docker compose -f docker/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "typescript": "5.9.3"
+  },
+  "packageManager": "pnpm@10.4.1"
+}

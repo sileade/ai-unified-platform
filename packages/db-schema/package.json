@@ -1,0 +1,26 @@
+{
+  "name": "@ai-platform/db-schema",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "main": "./drizzle/schema.ts",
+  "types": "./drizzle/schema.ts",
+  "exports": {
+    ".": "./drizzle/schema.ts",
+    "./schema": "./drizzle/schema.ts",
+    "./relations": "./drizzle/relations.ts"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:push": "drizzle-kit generate && drizzle-kit migrate",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.44.5",
+    "mysql2": "^3.15.0"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.4",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,176 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-router.fullname" . }}
+  labels:
+    {{- include "ai-router.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.app.autoscaling.enabled }}
+  replicas: {{ .Values.app.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "ai-router.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ai-router.selectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "ai-router.serviceAccountName" . }}
+      containers:
+        - name: ai-router
+          image: "{{ .Values.app.image.repository }}:{{ .Values.app.image.tag }}"
+          imagePullPolicy: {{ .Values.app.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.app.port }}
+              protocol: TCP
+          env:
+            - name: NODE_ENV
+              value: {{ .Values.app.env.NODE_ENV }}
+            - name: PROFILE
+              value: {{ .Values.global.profile }}
+            - name: PORT
+              value: {{ .Values.app.port | quote }}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ai-router.fullname" . }}-secrets
+                  key: database-url
+            - name: REDIS_URL
+              value: "redis://{{ include "ai-router.fullname" . }}-redis:6379"
+            {{- if .Values.nats.enabled }}
+            - name: NATS_URL
+              value: "nats://{{ include "ai-router.fullname" . }}-nats:4222"
+            {{- end }}
+            {{- if .Values.app.secrets.openaiApiKey }}
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ai-router.fullname" . }}-secrets
+                  key: openai-api-key
+            {{- end }}
+            {{- if .Values.app.secrets.anthropicApiKey }}
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ai-router.fullname" . }}-secrets
+                  key: anthropic-api-key
+            {{- end }}
+            {{- if .Values.ollama.enabled }}
+            - name: OLLAMA_BASE_URL
+              value: "http://{{ include "ai-router.fullname" . }}-ollama:11434"
+            {{- end }}
+            {{- if .Values.goCore.enabled }}
+            - name: GO_CORE_URL
+              value: "http://{{ include "ai-router.fullname" . }}-go-core:{{ .Values.goCore.port }}"
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.app.resources | nindent 12 }}
+---
+{{- if .Values.goCore.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-router.fullname" . }}-go-core
+  labels:
+    {{- include "ai-router.labels" . | nindent 4 }}
+    app.kubernetes.io/component: go-core
+spec:
+  {{- if not .Values.goCore.autoscaling.enabled }}
+  replicas: {{ .Values.goCore.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "ai-router.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: go-core
+  template:
+    metadata:
+      labels:
+        {{- include "ai-router.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: go-core
+    spec:
+      containers:
+        - name: go-core
+          image: "{{ .Values.goCore.image.repository }}:{{ .Values.goCore.image.tag }}"
+          imagePullPolicy: {{ .Values.goCore.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.goCore.port }}
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.goCore.resources | nindent 12 }}
+{{- end }}
+---
+{{- if .Values.ollama.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-router.fullname" . }}-ollama
+  labels:
+    {{- include "ai-router.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ollama
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "ai-router.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: ollama
+  template:
+    metadata:
+      labels:
+        {{- include "ai-router.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: ollama
+    spec:
+      containers:
+        - name: ollama
+          image: "{{ .Values.ollama.image.repository }}:{{ .Values.ollama.image.tag }}"
+          ports:
+            - name: http
+              containerPort: 11434
+              protocol: TCP
+          env:
+            - name: OLLAMA_MODELS
+              value: {{ .Values.ollama.model }}
+          resources:
+            {{- toYaml .Values.ollama.resources | nindent 12 }}
+          volumeMounts:
+            - name: ollama-data
+              mountPath: /root/.ollama
+      volumes:
+        - name: ollama-data
+          {{- if .Values.ollama.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "ai-router.fullname" . }}-ollama
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+{{- end }}

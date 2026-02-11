@@ -1,0 +1,6 @@
+{
+  "name": "@ai-platform/deployment-kit",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "Deployment scripts, configuration templates, monitoring stack, and reference guides for the AI Unified Platform."
+}

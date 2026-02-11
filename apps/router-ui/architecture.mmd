@@ -1,0 +1,69 @@
+graph TB
+    subgraph Clients["🌐 Clients"]
+        API["REST / tRPC API"]
+        UI["React Dashboard"]
+        CLI["CLI / Scripts"]
+    end
+
+    subgraph EventBusLayer["📡 Event Bus (Multi-Channel)"]
+        EB["Event Bus Engine"]
+        MCO["Multi-Channel<br/>Orchestrator"]
+    end
+
+    subgraph IntelligenceLayer["🧠 AI Intelligence Layer"]
+        SE["Signal Engine<br/>(6 Signals)"]
+        DE["Decision Engine"]
+        AA["AI Analyzer"]
+        ME["Memory Engine"]
+        HG["HaluGuard<br/>(3-Stage)"]
+    end
+
+    subgraph RoutingLayer["🔀 Routing & Optimization"]
+        RE["Router Engine"]
+        QO["Query Optimizer"]
+        LD["Load Distributor"]
+        SM["Streaming Manager"]
+        RY["Retry Engine<br/>+ Fallback Chains"]
+        BM["Budget Manager"]
+    end
+
+    subgraph AutonomousLayer["🤖 Autonomous AI Pilots"]
+        RI["Resource Intelligence"]
+        PD["Provider Discovery"]
+        FTP["Fine-Tuning Pipeline"]
+        ML["Modular LoRA"]
+    end
+
+    subgraph ResilienceLayer["🛡️ Resilience"]
+        FR["Fallback Rules"]
+        EM["Embedded Model<br/>(Phi-3-mini)"]
+        SAI["Smart AI<br/>(3-Tier)"]
+    end
+
+    subgraph Providers["☁️ AI Providers"]
+        OAI["OpenAI"]
+        ANT["Anthropic"]
+        GOO["Google"]
+        OLL["Ollama"]
+        VL["vLLM"]
+        LMS["LM Studio"]
+        MIS["Mistral"]
+        GRQ["Groq"]
+    end
+
+    subgraph Infra["🗄️ Infrastructure"]
+        DB["MySQL 8.0+"]
+        GO["Go Router Core<br/>(~20µs)"]
+        OT["OpenTelemetry"]
+        PR["Prometheus"]
+    end
+
+    Clients --> EventBusLayer
+    EventBusLayer --> IntelligenceLayer
+    IntelligenceLayer --> RoutingLayer
+    RoutingLayer --> Providers
+    AutonomousLayer -.-> RoutingLayer
+    AutonomousLayer -.-> Providers
+    ResilienceLayer -.-> IntelligenceLayer
+    RoutingLayer --> Infra
+    IntelligenceLayer --> Infra

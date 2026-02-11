@@ -1,0 +1,232 @@
+# ─── AI Neural Router Helm Values ────────────────────────────────────────────
+# Profile: balanced (default). Override for light/full.
+
+# ─── Global ──────────────────────────────────────────────────────────────────
+
+global:
+  profile: balanced  # light | balanced | full
+
+# ─── App ─────────────────────────────────────────────────────────────────────
+
+app:
+  replicaCount: 2
+  image:
+    repository: ghcr.io/sileade/ai-router
+    tag: "3.0.0"
+    pullPolicy: IfNotPresent
+  port: 5000
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  env:
+    NODE_ENV: production
+    PROFILE: balanced
+  secrets:
+    # Provide via --set or external secret manager
+    openaiApiKey: ""
+    anthropicApiKey: ""
+    googleApiKey: ""
+    mistralApiKey: ""
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilization: 70
+    targetMemoryUtilization: 80
+
+# ─── Go Router Core ─────────────────────────────────────────────────────────
+
+goCore:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/sileade/ai-router-go-core
+    tag: "3.0.0"
+    pullPolicy: IfNotPresent
+  port: 8080
+  resources:
+    requests:
+      cpu: 100m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 20
+    targetCPUUtilization: 60
+
+# ─── MySQL ───────────────────────────────────────────────────────────────────
+
+mysql:
+  enabled: true
+  image:
+    repository: mysql
+    tag: "8.0"
+  auth:
+    rootPassword: ""  # Set via --set
+    database: ai_router
+    username: ai_router
+    password: ""  # Set via --set
+  primary:
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 2Gi
+    persistence:
+      enabled: true
+      size: 20Gi
+      storageClass: ""
+  replication:
+    enabled: false
+    readReplicas: 1
+
+# ─── Redis ───────────────────────────────────────────────────────────────────
+
+redis:
+  enabled: true
+  image:
+    repository: redis
+    tag: "7-alpine"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  persistence:
+    enabled: true
+    size: 5Gi
+
+# ─── NATS ────────────────────────────────────────────────────────────────────
+
+nats:
+  enabled: true
+  image:
+    repository: nats
+    tag: "2.10-alpine"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  jetstream:
+    enabled: true
+    storage: 5Gi
+
+# ─── Embedded Model (Ollama) ────────────────────────────────────────────────
+
+ollama:
+  enabled: true
+  image:
+    repository: ollama/ollama
+    tag: latest
+  model: "phi3:mini"
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2Gi
+    limits:
+      cpu: "2"
+      memory: 4Gi
+  gpu:
+    enabled: false
+    count: 1
+    type: nvidia.com/gpu
+  persistence:
+    enabled: true
+    size: 10Gi
+
+# ─── Prometheus ──────────────────────────────────────────────────────────────
+
+prometheus:
+  enabled: true
+  image:
+    repository: prom/prometheus
+    tag: latest
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+  persistence:
+    enabled: true
+    size: 10Gi
+  retention: 30d
+
+# ─── Grafana ─────────────────────────────────────────────────────────────────
+
+grafana:
+  enabled: true
+  image:
+    repository: grafana/grafana
+    tag: latest
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  adminPassword: ""  # Set via --set
+  persistence:
+    enabled: true
+    size: 5Gi
+
+# ─── Ingress ─────────────────────────────────────────────────────────────────
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/websocket-services: ai-router
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: ai-router.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: ai-router-tls
+      hosts:
+        - ai-router.example.com
+
+# ─── Service ─────────────────────────────────────────────────────────────────
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 5000
+
+# ─── Pod Disruption Budget ───────────────────────────────────────────────────
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# ─── Network Policy ─────────────────────────────────────────────────────────
+
+networkPolicy:
+  enabled: false
+
+# ─── Service Account ────────────────────────────────────────────────────────
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}

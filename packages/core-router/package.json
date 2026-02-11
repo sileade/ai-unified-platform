@@ -1,0 +1,10 @@
+{
+  "name": "@ai-platform/core-router",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "High-performance Go routing core (~20µs per decision) — sidecar for the AI Router.",
+  "scripts": {
+    "build": "cd go-router-core && go build -o ../dist/go-router-core .",
+    "start": "./dist/go-router-core"
+  }
+}

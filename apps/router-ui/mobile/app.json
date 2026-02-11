@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "AI Neural Router",
+    "slug": "ai-neural-router",
+    "version": "3.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "ai-router",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#0f172a",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.airouter.mobile"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0f172a"
+      },
+      "package": "com.airouter.mobile"
+    },
+    "plugins": ["expo-router"]
+  }
+}

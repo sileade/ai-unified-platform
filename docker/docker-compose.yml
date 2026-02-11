@@ -1,0 +1,327 @@
+# ============================================================
+# AI Unified Platform — Docker Compose
+# ============================================================
+#
+# One-Command Start:
+#   docker compose up -d                                     # balanced (default)
+#   COMPOSE_PROFILES=light docker compose up -d              # light
+#   COMPOSE_PROFILES=full docker compose up -d               # full
+#
+# Profiles:
+#   light    — Router + MySQL + Bot.            ~512MB RAM. Dev/testing.
+#   balanced — + Ollama + OpenClaw.             ~2GB RAM.  Small teams.
+#   full     — + Monitoring + Nginx + Sandbox.  ~4GB RAM.  Production.
+#
+# ============================================================
+
+services:
+
+  # ════════════════════════════════════════════════════════════
+  # 1. AI Neural Router — Core Application (always on)
+  # ════════════════════════════════════════════════════════════
+  router-ui:
+    build:
+      context: ../apps/router-ui
+      dockerfile: ../../docker/Dockerfile.router
+    container_name: ai-router
+    restart: unless-stopped
+    ports:
+      - "${ROUTER_PORT:-5000}:5000"
+      - "${GO_ROUTER_PORT:-9090}:9090"
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      - DATABASE_URL=mysql://ai_platform:${MYSQL_PASSWORD:-ai_platform_secret}@mysql:3306/ai_platform
+      - ROUTER_PROFILE=${ROUTER_PROFILE:-balanced}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - GOOGLE_AI_KEY=${GOOGLE_AI_KEY:-}
+      - MISTRAL_API_KEY=${MISTRAL_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - OLLAMA_HOST=${OLLAMA_HOST:-ollama:11434}
+      - BUDGET_LIMIT_DAILY=${BUDGET_LIMIT_DAILY:-10.0}
+      - BUDGET_LIMIT_MONTHLY=${BUDGET_LIMIT_MONTHLY:-100.0}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - platform-net
+    volumes:
+      - router-data:/app/data
+      - router-cache:/app/cache
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ════════════════════════════════════════════════════════════
+  # 2. Telegram Bot — AI Blog Assistant (always on)
+  # ════════════════════════════════════════════════════════════
+  telegram-bot:
+    build:
+      context: ../apps/telegram-bot
+      dockerfile: ../../docker/Dockerfile.bot
+    container_name: ai-telegram-bot
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=mysql://ai_platform:${MYSQL_PASSWORD:-ai_platform_secret}@mysql:3306/ai_platform
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ROUTER_API_URL=http://router-ui:5000
+    depends_on:
+      mysql:
+        condition: service_healthy
+      router-ui:
+        condition: service_healthy
+    networks:
+      - platform-net
+
+  # ════════════════════════════════════════════════════════════
+  # 3. MySQL Database (always on)
+  # ════════════════════════════════════════════════════════════
+  mysql:
+    image: mysql:8.0
+    container_name: ai-platform-mysql
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-root_secret}
+      - MYSQL_DATABASE=ai_platform
+      - MYSQL_USER=ai_platform
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-ai_platform_secret}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - platform-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_secret}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    command: >
+      --default-authentication-plugin=mysql_native_password
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --max-connections=200
+      --innodb-buffer-pool-size=256M
+
+  # ════════════════════════════════════════════════════════════
+  # 4. Ollama — Local AI Runtime (balanced + full)
+  # ════════════════════════════════════════════════════════════
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ai-platform-ollama
+    restart: unless-stopped
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    networks:
+      - platform-net
+    profiles:
+      - balanced
+      - full
+    deploy:
+      resources:
+        reservations:
+          memory: 2G
+
+  # ════════════════════════════════════════════════════════════
+  # 5. OpenClaw Gateway — AI Agent Runtime (balanced + full)
+  # ════════════════════════════════════════════════════════════
+  openclaw-gateway:
+    image: ${OPENCLAW_IMAGE:-ghcr.io/openclaw/openclaw:latest}
+    container_name: openclaw-gateway
+    restart: unless-stopped
+    ports:
+      - "${OPENCLAW_PORT:-18789}:18789"
+    volumes:
+      - ./openclaw/openclaw.json:/home/node/.openclaw/openclaw.json
+      - openclaw-data:/home/node/.openclaw/data
+      - openclaw-workspace:/home/node/.openclaw/workspace
+    environment:
+      - OPENCLAW_GATEWAY_TOKEN=${OPENCLAW_TOKEN:-}
+      - LOG_LEVEL=info
+    command: ["node", "dist/index.js", "gateway", "--bind", "0.0.0.0", "--port", "18789"]
+    networks:
+      - platform-net
+    profiles:
+      - balanced
+      - full
+    healthcheck:
+      test: ["CMD", "node", "dist/index.js", "health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ════════════════════════════════════════════════════════════
+  # 6. OpenClaw Sandbox — Code Execution (full only)
+  # ════════════════════════════════════════════════════════════
+  openclaw-sandbox:
+    image: ${OPENCLAW_IMAGE:-openclaw/sandbox:latest}
+    container_name: openclaw-sandbox
+    restart: unless-stopped
+    privileged: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - GATEWAY_HOST=openclaw-gateway
+      - GATEWAY_PORT=18789
+      - OPENCLAW_TOKEN=${OPENCLAW_TOKEN:-}
+    depends_on:
+      - openclaw-gateway
+    networks:
+      - platform-net
+    profiles:
+      - full
+
+  # ════════════════════════════════════════════════════════════
+  # 7. Prometheus — Metrics Collection (full only)
+  # ════════════════════════════════════════════════════════════
+  prometheus:
+    image: prom/prometheus:v2.47.2
+    container_name: ai-platform-prometheus
+    restart: unless-stopped
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+    networks:
+      - platform-net
+      - monitoring-net
+    profiles:
+      - full
+
+  # ════════════════════════════════════════════════════════════
+  # 8. Node Exporter — Host Metrics (full only)
+  # ════════════════════════════════════════════════════════════
+  node-exporter:
+    image: prom/node-exporter:v1.7.0
+    container_name: ai-platform-node-exporter
+    restart: unless-stopped
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    networks:
+      - monitoring-net
+    profiles:
+      - full
+
+  # ════════════════════════════════════════════════════════════
+  # 9. Loki — Log Aggregation (full only)
+  # ════════════════════════════════════════════════════════════
+  loki:
+    image: grafana/loki:2.9.2
+    container_name: ai-platform-loki
+    restart: unless-stopped
+    volumes:
+      - ./loki/loki-config.yml:/etc/loki/local-config.yaml
+      - loki-data:/loki
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - monitoring-net
+    profiles:
+      - full
+
+  # ════════════════════════════════════════════════════════════
+  # 10. Promtail — Log Collector (full only)
+  # ════════════════════════════════════════════════════════════
+  promtail:
+    image: grafana/promtail:2.9.2
+    container_name: ai-platform-promtail
+    restart: unless-stopped
+    volumes:
+      - /var/log:/var/log
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - ./loki/promtail-config.yml:/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml
+    networks:
+      - monitoring-net
+    profiles:
+      - full
+
+  # ════════════════════════════════════════════════════════════
+  # 11. Grafana — Dashboards (full only)
+  # ════════════════════════════════════════════════════════════
+  grafana:
+    image: grafana/grafana-oss:10.2.2
+    container_name: ai-platform-grafana
+    restart: unless-stopped
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks:
+      - platform-net
+      - monitoring-net
+    profiles:
+      - full
+
+  # ════════════════════════════════════════════════════════════
+  # 12. Nginx — Reverse Proxy (full only)
+  # ════════════════════════════════════════════════════════════
+  nginx:
+    image: nginx:1.25.3-alpine
+    container_name: ai-platform-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs
+    depends_on:
+      - router-ui
+      - grafana
+    networks:
+      - platform-net
+      - monitoring-net
+    profiles:
+      - full
+
+# ════════════════════════════════════════════════════════════
+# Volumes
+# ════════════════════════════════════════════════════════════
+volumes:
+  mysql-data:
+  router-data:
+  router-cache:
+  ollama-models:
+  openclaw-data:
+  openclaw-workspace:
+  prometheus-data:
+  loki-data:
+  grafana-data:
+
+# ════════════════════════════════════════════════════════════
+# Networks
+# ════════════════════════════════════════════════════════════
+networks:
+  platform-net:
+    driver: bridge
+  monitoring-net:
+    driver: bridge
