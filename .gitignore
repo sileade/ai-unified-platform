@@ -1,0 +1,11 @@
+# зависимости и артефакты сборки
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+*.log
+# локальные секреты
+.env
+.env.local
+.env.*.local
