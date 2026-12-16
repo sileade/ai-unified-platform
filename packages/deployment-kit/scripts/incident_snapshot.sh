@@ -1,4 +1,4 @@
-'''#!/bin/bash
+#!/bin/bash
 # incident_snapshot.sh: Collects volatile system data for incident response analysis.
 
 # --- Configuration ---
@@ -62,4 +62,3 @@ fi
 
 echo "\n\n--- SNAPSHOT COMPLETE ---"
 echo "Report saved to: $REPORT_FILE"
-'''

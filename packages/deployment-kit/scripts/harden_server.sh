@@ -1,4 +1,4 @@
-'''#!/bin/bash
+#!/bin/bash
 # harden_server.sh: A script to apply basic security hardening to a Debian-based Linux server.
 
 # --- WARNING ---
@@ -93,4 +93,3 @@ sysctl --system
 print_info "Kernel parameters hardened."
 
 echo -e "\n\e[1;32m--- Hardening Complete ---\e[0m"
-'''
