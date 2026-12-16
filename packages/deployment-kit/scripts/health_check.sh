@@ -1,4 +1,4 @@
-'''#!/bin/bash
+#!/bin/bash
 # health_check.sh: A script to display key system health metrics.
 
 # --- Helper Functions ---
@@ -36,4 +36,3 @@ print_header "System Log (Last 10 Errors/Warnings)"
 journalctl -p 3 -n 10 --no-pager
 
 echo -e "\n\e[1;32m--- End of Report ---\e[0m"
-'''

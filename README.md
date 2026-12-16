@@ -192,3 +192,51 @@ We welcome contributions from the community. Whether it's a bug report, a new fe
 ## License
 
 This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
+
+<!-- audit-2026-12-16:start -->
+## 🔎 Состояние репозитория (аудит 16.12.2026)
+
+| Параметр | Значение |
+|---|---|
+| Статус | **Сборка не работает.** Монорепозиторий pnpm (apps/router-ui, apps/telegram-bot, packages/*), собранный из кода `ai-router` v3.0 и других проектов; репозиторий **публичный**; последний коммит 03.09.2026 |
+| Стек | TypeScript/React (216), TypeScript (132), Shell (9), HTML (2), CSS (2) |
+| Объём | 431 файлов, ~67081 строк кода |
+| CI | GitHub Actions не настроены. |
+
+### Исправлено в рамках ревью
+
+- `packages/deployment-kit/scripts/harden_server.sh`, `health_check.sh`, `incident_snapshot.sh` начинались и заканчивались строкой `'''` (остаток Python-строки, из которой скрипты были скопированы). Bash трактовал её как команду — скрипты были неработоспособны. Удалено, ShellCheck без ошибок.
+
+### Известные проблемы и рекомендации
+
+- **`pnpm build` падает.** `apps/telegram-bot` вызывает `vite build`, но не объявляет `vite`, `react`, `react-dom`, `@tanstack/react-query`, `@trpc/react-query`, Radix UI (~25 пакетов) и др. — всего около 40 зависимостей. `apps/router-ui` использует `vite-plugin-manus-runtime`, 27 пакетов `@radix-ui/*`, а также `@apollo/server`, `@graphql-tools/schema`, `graphql-subscriptions`, `graphql-ws`, `ws` и React Native/Expo (из каталога мобильного приложения), не объявленные в `package.json`. Полный список: см. PR.
+- `apps/router-ui/server` — тот же код, что и в `ai-router` v3.0: импорты несуществующих функций (`getSignalStats`, `getHaluGuardStats`, `callTool`, `createStreamingManager`, `db` и др.) и ~180 ошибок TypeScript. Даже после добавления зависимостей серверная сборка (esbuild) не пройдёт без доработки модулей.
+- Рекомендация: либо довести v3 до рабочего состояния в `ai-router` и затем перенести в монорепозиторий, либо откатить router-ui к последней собиравшейся версии ai-router. Это отдельная задача на несколько дней.
+- README описывает «40+ серверных модулей» и «44 таблицы» как готовую функциональность — до восстановления сборки стоит пометить проект как экспериментальный.
+- Тегов на GitHub нет.
+
+### Переменные окружения
+
+Переменные, которые читает код (найдены автоматически; значения — в `.env`, в репозиторий не коммитить):
+
+- **BUDGET**: `BUDGET_LIMIT_DAILY`, `BUDGET_LIMIT_MONTHLY`
+- **BUILT**: `BUILT_IN_FORGE_API_KEY`, `BUILT_IN_FORGE_API_URL`
+- **DATABASE**: `DATABASE_URL`
+- **GO**: `GO_ROUTER_PORT`
+- **GRAFANA**: `GRAFANA_API_KEY`, `GRAFANA_URL`
+- **JWT**: `JWT_SECRET`
+- **LOKI**: `LOKI_URL`
+- **NODE**: `NODE_ENV`
+- **OAUTH**: `OAUTH_SERVER_URL`
+- **OLLAMA**: `OLLAMA_MODEL`, `OLLAMA_URL`
+- **OPENAI**: `OPENAI_API_KEY`
+- **OWNER**: `OWNER_OPEN_ID`
+- **PORT**: `PORT`
+- **PROMETHEUS**: `PROMETHEUS_URL`
+- **TELEGRAM**: `TELEGRAM_ALLOWED_USERS`, `TELEGRAM_BOT_TOKEN`
+- **TEST**: `TEST_BASE_URL`
+- **VITE**: `VITE_APP_ID`, `VITE_FRONTEND_FORGE_API_KEY`, `VITE_FRONTEND_FORGE_API_URL`, `VITE_OAUTH_PORTAL_URL`, `VITE_TG_BOT_USERNAME`
+
+Шаблон: `.env.example` → скопируйте в `.env` и заполните.
+
+<!-- audit-2026-12-16:end -->
